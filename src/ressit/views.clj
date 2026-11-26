@@ -1,7 +1,8 @@
 (ns ressit.views
   (:require [hiccup2.core :as h]
             [hiccup.form :as f]
-            [clojure.string :as str]))
+            [clojure.string :as str]
+            [ring.util.codec :refer [form-encode url-encode]]))
 
 (defn ressit-page [title & content]
   (h/html {:escape-strings? false} (h/raw "<!DOCTYPE html>")
@@ -22,12 +23,30 @@
                               grid-row-gap: 0px;
                             }
                             ")]
-            [:script {:type "module" :src "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"}]]
+            [:script {:type "module" :src "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"}]
+            [:script {:src "/js/fingerprint.js"}]]
+           [:script "
+              var fpPromise = FingerprintJS.load();
+              var fingerprintId;
 
+              fpPromise
+              .then(fp => fp.get())
+              .then(result => {
+                fingerprintId = result.visitorId;
+                console.log(fingerprintId);
+              });
+             "]
            [:body
             [:header "ressit blah blah"]
             [:main content]
             [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
+
+(defn more-link [link]
+  (let [encoded-link (url-encode link)
+        params (form-encode {:to encoded-link})]
+    [:a {:href (str "/go?" params)
+         :target "_blank"
+         :onclick "location.href=this.href+'&id='+fingerprintId; return false"} "more"]))
 
 (defn entry-block
   ([entry] (entry-block entry nil))
@@ -40,7 +59,7 @@
     [:p (first (filter #(not (str/blank? %)) (map entry [:contents :description])))
      [:cite (:author entry)]
      [:br]
-     [:a {:href (:link entry)} "more"]]
+     (more-link (:link entry))]
     [:footer.stats
      [:div
       [:a {:href "comments"}

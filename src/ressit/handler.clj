@@ -4,6 +4,7 @@
             ;[hiccup.middleware :refer [wrap-base-url]]
             [ring.middleware.defaults :refer [site-defaults wrap-defaults]]
             [ring.util.response :as rresp]
+            [ring.util.codec :refer [url-decode]]
             [ressit.views :as view]
             [prolefeed :as pf]
             [ressit.db :as db]))
@@ -37,6 +38,12 @@
     (println "saving " url " as " name)
     (db/save-feed! url name)
     (rresp/redirect (str "/rss/" name)))
+
+  (GET "/go" {{:keys [to id]} :params}
+    (println to)
+    (let [href (url-decode to)]
+      (println id "to" href)
+      (rresp/redirect href)))
 
   (route/not-found "Not Found"))
 
