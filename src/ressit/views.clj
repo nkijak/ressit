@@ -4,6 +4,12 @@
             [clojure.string :as str]
             [ring.util.codec :refer [form-encode url-encode]]))
 
+(defn ressit-head []
+  [:header
+   [:div#fingerprint {:data-signals:fingerprint ""
+                      :data-on:fingerprinted "console.log('fingerprinted'); $fingerprint = fingerprintId"}]
+   [:div {:data-text "$fingerprint"}]])
+
 (defn ressit-page [title & content]
   (h/html {:escape-strings? false} (h/raw "<!DOCTYPE html>")
           [:html {:lang "en" :data-theme "light"}
@@ -28,16 +34,20 @@
            [:script "
               var fpPromise = FingerprintJS.load();
               var fingerprintId;
+              const fingerprinted = new Event('fingerprinted');
 
               fpPromise
               .then(fp => fp.get())
               .then(result => {
                 fingerprintId = result.visitorId;
+                // I want to hand off to datastar here and do a login behind the scenes
+                // create a hidden element with data-signals attribute?
                 console.log(fingerprintId);
+                document.getElementById('fingerprint').dispatchEvent(fingerprinted);
               });
              "]
            [:body
-            [:header "ressit blah blah"]
+            (ressit-head)
             [:main content]
             [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
 

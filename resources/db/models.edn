@@ -18,7 +18,13 @@
                   [:published-at :timestamptz {:null false}]
                   [:updated-at :timestamptz]]
          :indexes [[:entry-published-at-idx :btree {:fields [:published-at]}]
-                   [:entry-updated-at-idx :btree {:fields [:updated-at]}]]}}
+                   [:entry-updated-at-idx :btree {:fields [:updated-at]}]]}
+ :users {:fields [[:id :serial {:primary-key true}]
+                  [:fingerprint :text {:null false :unique true}]
+                  [:name :text {:unique true}]
+                  [:email :text {:unique true}]
+                  [:validated :boolean {:null false :default false}]]
+         :indexes [[:user-fingerprint-idx :btree {:fields [:fingerprint]}]]}}
 
 ;(:author
 ; :link
