@@ -6,10 +6,9 @@
 
 (defn ressit-head []
   [:header
-   [:div#fingerprint {:data-signals:fingerprint ""
-                      :data-signals:user "{'fingerprint': ''}"
-                      :data-on:fingerprinted "console.log('fingerprinted'); $fingerprint = evt.detail"
-                      :data-text "$fingerprint"}]
+   [:div#fingerprint {:data-signals:user "{'fingerprint': ''}"
+                      :data-on:fingerprinted "$user.fingerprint = evt.detail; @post('/api/login')"
+                      :data-text "$user.fingerprint"}]
    [:div {:data-text "$user.fingerprint"}]])
 
 (defn ressit-page [title & content]
@@ -40,6 +39,8 @@
               fpPromise
               .then(fp => fp.get())
               .then(result => {
+                // TODO this is only here to track links. Can I modify all links with some kind of jquery like modification instead?
+                fingerprintId = result.visitorId;
                 document.getElementById('fingerprint')
                         .dispatchEvent(new CustomEvent('fingerprinted', 
                                                         {'detail': result.visitorId})); 
