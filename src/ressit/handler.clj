@@ -8,6 +8,7 @@
             [ring.util.codec :refer [url-decode]]
             [clojure.string :as str]
             [ressit.views :as view]
+            [ressit.user :as user]
             [prolefeed :as pf]
             [ressit.db :as db]))
 
@@ -63,8 +64,10 @@
   (context "/api" []
     (routes
      (POST "/login" {{:strs [user]} :json-params}
-       (println user)
-       (rresp/response {:user {:fingerprint "blah"}}))
+       (println "*****" user)
+       (let [fingerprint (get user "fingerprint")]
+         (println "fingerprint" fingerprint)
+         (rresp/response {:user (user/get-or-create-user! fingerprint)})))
      (route/not-found (rresp/not-found {:error "API route not found"})))))
 
 (def api-handler

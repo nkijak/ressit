@@ -98,3 +98,17 @@
           limit $2
       "
                  {:params [name entry-count]}))))
+
+(defn insert-user [user]
+  (println "creating user" user)
+  (pg/with-pool [pool config]
+    (pg/execute pool "
+      insert into users (name, fingerprint, email) values ($1, $2, $3) returning id; 
+    ", {:params (map user [:name :fingerprint :email])})))
+
+(defn user-by-fingerprint [fp]
+  (pg/with-pool [pool config]
+    (let [user (pg/execute pool "
+      select * from users where fingerprint = $1 
+    ", {:params [fp]})]
+      (if (empty? user) nil user))))
