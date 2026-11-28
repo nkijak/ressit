@@ -7,8 +7,10 @@
 (defn ressit-head []
   [:header
    [:div#fingerprint {:data-signals:fingerprint ""
-                      :data-on:fingerprinted "console.log('fingerprinted'); $fingerprint = fingerprintId"}]
-   [:div {:data-text "$fingerprint"}]])
+                      :data-signals:user "{'fingerprint': ''}"
+                      :data-on:fingerprinted "console.log('fingerprinted'); $fingerprint = evt.detail"
+                      :data-text "$fingerprint"}]
+   [:div {:data-text "$user.fingerprint"}]])
 
 (defn ressit-page [title & content]
   (h/html {:escape-strings? false} (h/raw "<!DOCTYPE html>")
@@ -34,16 +36,13 @@
            [:script "
               var fpPromise = FingerprintJS.load();
               var fingerprintId;
-              const fingerprinted = new Event('fingerprinted');
 
               fpPromise
               .then(fp => fp.get())
               .then(result => {
-                fingerprintId = result.visitorId;
-                // I want to hand off to datastar here and do a login behind the scenes
-                // create a hidden element with data-signals attribute?
-                console.log(fingerprintId);
-                document.getElementById('fingerprint').dispatchEvent(fingerprinted);
+                document.getElementById('fingerprint')
+                        .dispatchEvent(new CustomEvent('fingerprinted', 
+                                                        {'detail': result.visitorId})); 
               });
              "]
            [:body
