@@ -111,4 +111,4 @@
     (let [user (pg/execute pool "
       select * from users where fingerprint = $1 
     ", {:params [fp]})]
-      (if (empty? user) nil user))))
+      (first user))))

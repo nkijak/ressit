@@ -8,8 +8,7 @@
   [:header
    [:div#fingerprint {:data-signals:user "{'fingerprint': ''}"
                       :data-on:fingerprinted "$user.fingerprint = evt.detail; @post('/api/login')"
-                      :data-text "$user.fingerprint"}]
-   [:div {:data-text "$user.fingerprint"}]])
+                      :data-text "$user.fingerprint"}]])
 
 (defn ressit-page [title & content]
   (h/html {:escape-strings? false} (h/raw "<!DOCTYPE html>")
@@ -54,9 +53,8 @@
 (defn more-link [link]
   (let [encoded-link (url-encode link)
         params (form-encode {:to encoded-link})]
-    [:a {:href (str "/go?" params)
-         :target "_blank"
-         :onclick "location.href=this.href+'&id='+fingerprintId; return false"} "more"]))
+    [:a {:data-attr:href (str "'/go?" params "&id=' + $user.fingerprint")
+         :target "_blank"} "more"]))
 
 (defn entry-block
   ([entry] (entry-block entry nil))
