@@ -51,7 +51,8 @@
             [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
 
 (defn more-link [entry-id]
-  [:a {:data-attr:href (str "'/go?to=" entry-id "&fp=' + $user.fingerprint")
+  [:a {:href (str "/go?to=" entry-id)
+       :data-attr:href (str "'/go?to=" entry-id "&fp=' + $user.fingerprint")
        :target "_blank"} "more"])
 
 (defn entry-block
@@ -62,7 +63,7 @@
      (when (some? attribution) [:a {:href (str "/rss/" attribution)} [:kbd attribution]])
      [:i.fa.fa-hourglass-1 {:aria-hidden "true"}] [:small (get entry :published_at (get entry :publishedDate))]]
     [:h2 (:title entry)]
-    [:p (first (filter #(not (str/blank? %)) (map entry [:contents :description])))
+    [:p (first (filter #(not (str/blank? %)) (mapv entry [:contents :description])))
      [:cite (:author entry)]
      [:br]
      (more-link (:id entry))]

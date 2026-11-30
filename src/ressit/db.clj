@@ -12,12 +12,12 @@
    :password (System/getenv "RESSIT_DB_PASSWORD")
    :database "ressit"})
 
-(defn save-feed! [url name]
+(defn save-feed! [url name title description]
   (pg/with-pool [pool config]
     (pg/execute pool "
-          insert into feed (url, name) values ($1, $2) returning id
+          insert into feed (url, name, title, description) values ($1, $2, $3, $4) returning id
               "
-                {:params [url name]})))
+                {:params [url name title description]})))
 
 (defn get-feeds
   ([] (get-feeds 0 0))
@@ -43,18 +43,19 @@
      (pg/with-pool [pool config]
        (pg/query pool stmt)))))
 
-; TODO spelled description wrong in the database
-(defn save-entry [feed-id entry]
+(defn save-entry
+  "expects fixed content aka not a sequence"
+  [feed-id entry]
   (pg/with-pool [pool config]
     (pg/execute pool "
             insert into entry (feed_id, link, title, description, contents, published_at, updated_at, viewmap)
-            values ($1, $2, $3, $4, $5, $6, $7, numeric_to_bit(4294967296) # numeric_to_bit(4294967296))
+            values ($1, $2, $3, $4, $5, $6, $7, repeat('0', 1024)::varbit)
                 "
                 {:params [feed-id
                           (:link entry)
                           (:title entry)
                           (:description entry)
-                          (str/join "\n" (:contents entry))
+                          (:contents entry)
                           (:publishedDate entry)
                           (:updatedDate entry)]})))
 
@@ -75,6 +76,22 @@
 ; :uri
 ; :description
 ; :contents)
+(defn get-entry [id]
+  (pg/with-pool [pool config]
+    (first (pg/execute pool "
+      select 
+        e.id, 
+        e.feed_id,
+        e.link,
+        e.title,
+        e.description,
+        e.contents,
+        e.published_at,
+        e.updated_at,
+        bit_count(e.viewmap) as views
+      from entry e 
+      where e.id = $1
+    ", {:params [id]}))))
 
 (defn get-entries []
   (pg/with-pool [pool config]
@@ -124,9 +141,12 @@
 (defn insert-user [user]
   (println "creating user" user)
   (pg/with-pool [pool config]
-    (pg/execute pool "
-      insert into users (name, fingerprint, email) values ($1, $2, $3) returning id; 
-    ", {:params (map user [:name :fingerprint :email])})))
+    (let [res (pg/execute pool "
+      insert into users (name, fingerprint, email) values ($1, $2, $3) 
+      on conflict (fingerprint) do update fingerprint=EXCLUDED.fingerprint 
+      returning id; 
+    " {:params (mapv user [:name :fingerprint :email])})]
+      (:id (first res)))))
 
 (defn user-by-fingerprint [fp]
   (pg/with-pool [pool config]
