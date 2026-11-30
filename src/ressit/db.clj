@@ -47,8 +47,8 @@
 (defn save-entry [feed-id entry]
   (pg/with-pool [pool config]
     (pg/execute pool "
-            insert into entry (feed_id, link, title, description, contents, published_at, updated_at)
-            values ($1, $2, $3, $4, $5, $6, $7)
+            insert into entry (feed_id, link, title, description, contents, published_at, updated_at, viewmap)
+            values ($1, $2, $3, $4, $5, $6, $7, numeric_to_bit(4294967296) # numeric_to_bit(4294967296))
                 "
                 {:params [feed-id
                           (:link entry)
@@ -79,10 +79,22 @@
 (defn get-entries []
   (pg/with-pool [pool config]
     (pg/execute pool "
-      select e.*, f.url, f.name from entry e 
+      select 
+        e.id, 
+        e.feed_id,
+        e.link,
+        e.title,
+        e.description,
+        e.contents,
+        e.published_at,
+        e.updated_at,
+        bit_count(e.viewmap) as views, 
+        f.url, 
+        f.name 
+      from entry e 
       join feed f on e.feed_id = f.id 
       where published_at >= date_trunc('day', now()) 
-      order by published_at desc
+      order by views desc, published_at desc
     ")))
 
 (defn feed-with-entries
@@ -91,10 +103,20 @@
    (println name entry-count)
    (pg/with-pool [pool config]
      (pg/execute pool "
-          select f.title as feed_title, f.description as feed_description, e.* from feed f
+          select f.title as feed_title, f.description as feed_description, 
+            e.id, 
+            e.feed_id,
+            e.link,
+            e.title,
+            e.description,
+            e.contents,
+            e.published_at,
+            e.updated_at,
+            bit_count(e.viewmap) as views 
+          from feed f
           join entry e on e.feed_id = f.id
           where f.name = $1
-          order by e.published_at desc
+          order by views desc, e.published_at desc
           limit $2
       "
                  {:params [name entry-count]}))))
@@ -112,3 +134,14 @@
       select * from users where fingerprint = $1 
     ", {:params [fp]})]
       (first user))))
+
+(defn view-entry! [entry-id fingerprint]
+  (pg/with-pool [pool config]
+    (first (pg/execute pool "
+          with userid as (select id from users where fingerprint = $2)
+          update entry as e set 
+            viewmap=set_bit(e.viewmap, userid.id, 1) 
+          from userid
+          where e.id = $1
+          returning bit_count(viewmap) as views, link;
+    ", {:params [entry-id fingerprint]}))))

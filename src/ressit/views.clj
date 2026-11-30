@@ -50,11 +50,9 @@
             [:main content]
             [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
 
-(defn more-link [link]
-  (let [encoded-link (url-encode link)
-        params (form-encode {:to encoded-link})]
-    [:a {:data-attr:href (str "'/go?" params "&id=' + $user.fingerprint")
-         :target "_blank"} "more"]))
+(defn more-link [entry-id]
+  [:a {:data-attr:href (str "'/go?to=" entry-id "&fp=' + $user.fingerprint")
+       :target "_blank"} "more"])
 
 (defn entry-block
   ([entry] (entry-block entry nil))
@@ -67,7 +65,7 @@
     [:p (first (filter #(not (str/blank? %)) (map entry [:contents :description])))
      [:cite (:author entry)]
      [:br]
-     (more-link (:link entry))]
+     (more-link (:id entry))]
     [:footer.stats
      [:div
       [:a {:href "comments"}
@@ -76,7 +74,7 @@
      [:div
       [:a {:href "views"}
        [:i.fa.fa-eye {:aria-hidden "true"}]]
-      [:small 0]]
+      [:small (:views entry)]]
      [:div
       [:a {:href "upvotes"}
        [:i.fa.fa-arrow-up {:aria-hidden "true"}]]

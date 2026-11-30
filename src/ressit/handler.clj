@@ -1,6 +1,7 @@
 (ns ressit.handler
   (:require [compojure.core :refer :all]
             [compojure.route :as route]
+            [compojure.coercions :refer [as-int]]
             ;[hiccup.middleware :refer [wrap-base-url]]
             [ring.middleware.defaults :refer [api-defaults site-defaults wrap-defaults]]
             [ring.middleware.json :refer [wrap-json-response wrap-json-params]]
@@ -43,11 +44,10 @@
      (db/save-feed! url name)
      (rresp/redirect (str "/rss/" name)))
 
-   (GET "/go" {{:keys [to id]} :params}
-     (println to)
-     (let [href (url-decode to)]
-       (println id "to" href)
-       (rresp/redirect href)))
+   (GET "/go" [to :<< as-int fp]
+     (let [{:keys [link]} (db/view-entry! to fp)]
+       (println fp "to")
+       (rresp/redirect link)))
 
    (route/not-found "Not Found")))
 (defn wrap-strip-trailing-slash [handler]
@@ -64,9 +64,7 @@
   (context "/api" []
     (routes
      (POST "/login" {{:strs [user]} :json-params}
-       (println "*****" user)
        (let [fingerprint (get user "fingerprint")]
-         (println "fingerprint" fingerprint)
          (rresp/response {:user (user/get-or-create-user! fingerprint)})))
      (route/not-found (rresp/not-found {:error "API route not found"})))))
 
