@@ -1,0 +1,4 @@
+({:action :add-column,
+  :field-name :viewmap,
+  :model-name :entry,
+  :options {:type :varbit}})

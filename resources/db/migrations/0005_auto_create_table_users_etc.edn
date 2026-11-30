@@ -1,0 +1,12 @@
+({:action :create-table,
+  :model-name :users,
+  :fields
+  {:id {:primary-key true, :type :serial},
+   :fingerprint {:null false, :unique true, :type :text},
+   :name {:unique true, :type :text},
+   :email {:unique true, :type :text},
+   :validated {:null false, :default false, :type :boolean}}}
+ {:action :create-index,
+  :index-name :user-fingerprint-idx,
+  :model-name :users,
+  :options {:fields [:fingerprint], :type :btree}})

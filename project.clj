@@ -5,6 +5,8 @@
   :dependencies [[org.clojure/clojure "1.10.0"]
                  [compojure "1.6.1"]
                  [ring/ring-defaults "0.3.2"]
+                 [ring/ring-json "0.5.1"]
+                 [com.fasterxml.jackson.core/jackson-core "2.15.2"]
                  [dev.data-star.clojure/sdk "1.0.0-RC13"]
                  [dev.data-star.clojure/ring "1.0.0-RC13"]
                  [dev.data-star.clojure/malli-schemas "1.0.0-RC13"]

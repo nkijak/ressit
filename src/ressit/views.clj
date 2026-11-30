@@ -1,7 +1,14 @@
 (ns ressit.views
   (:require [hiccup2.core :as h]
             [hiccup.form :as f]
-            [clojure.string :as str]))
+            [clojure.string :as str]
+            [ring.util.codec :refer [form-encode url-encode]]))
+
+(defn ressit-head []
+  [:header
+   [:div#fingerprint {:data-signals:user "{'fingerprint': ''}"
+                      :data-on:fingerprinted "$user.fingerprint = evt.detail; @post('/api/login')"
+                      :data-text "$user.fingerprint"}]])
 
 (defn ressit-page [title & content]
   (h/html {:escape-strings? false} (h/raw "<!DOCTYPE html>")
@@ -22,12 +29,31 @@
                               grid-row-gap: 0px;
                             }
                             ")]
-            [:script {:type "module" :src "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"}]]
+            [:script {:type "module" :src "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"}]
+            [:script {:src "/js/fingerprint.js"}]]
+           [:script "
+              var fpPromise = FingerprintJS.load();
+              var fingerprintId;
 
+              fpPromise
+              .then(fp => fp.get())
+              .then(result => {
+                // TODO this is only here to track links. Can I modify all links with some kind of jquery like modification instead?
+                fingerprintId = result.visitorId;
+                document.getElementById('fingerprint')
+                        .dispatchEvent(new CustomEvent('fingerprinted', 
+                                                        {'detail': result.visitorId})); 
+              });
+             "]
            [:body
-            [:header "ressit blah blah"]
+            (ressit-head)
             [:main content]
             [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
+
+(defn more-link [entry-id]
+  [:a {:href (str "/go?to=" entry-id)
+       :data-attr:href (str "'/go?to=" entry-id "&fp=' + $user.fingerprint")
+       :target "_blank"} "more"])
 
 (defn entry-block
   ([entry] (entry-block entry nil))
@@ -37,10 +63,10 @@
      (when (some? attribution) [:a {:href (str "/rss/" attribution)} [:kbd attribution]])
      [:i.fa.fa-hourglass-1 {:aria-hidden "true"}] [:small (get entry :published_at (get entry :publishedDate))]]
     [:h2 (:title entry)]
-    [:p (first (filter #(not (str/blank? %)) (map entry [:contents :description])))
+    [:p (first (filter #(not (str/blank? %)) (mapv entry [:contents :description])))
      [:cite (:author entry)]
      [:br]
-     [:a {:href (:link entry)} "more"]]
+     (more-link (:id entry))]
     [:footer.stats
      [:div
       [:a {:href "comments"}
@@ -49,7 +75,7 @@
      [:div
       [:a {:href "views"}
        [:i.fa.fa-eye {:aria-hidden "true"}]]
-      [:small 0]]
+      [:small (:views entry)]]
      [:div
       [:a {:href "upvotes"}
        [:i.fa.fa-arrow-up {:aria-hidden "true"}]]
