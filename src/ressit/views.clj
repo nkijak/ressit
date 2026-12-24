@@ -6,7 +6,7 @@
 
 (defn ressit-head []
   [:header
-   [:div#fingerprint {:data-signals:user "{'fingerprint': ''}"
+   [:div#fingerprint {:data-signals:user "{'fingerprint': '', 'id': null}"
                       :data-on:fingerprinted "$user.fingerprint = evt.detail; @post('/api/login')"
                       :data-text "$user.fingerprint"}]])
 
@@ -30,29 +30,33 @@
                             }
                             ")]
             [:script {:type "module" :src "https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar.js"}]
-            [:script {:src "/js/fingerprint.js"}]]
-           [:script "
-              var fpPromise = FingerprintJS.load();
-              var fingerprintId;
-
-              fpPromise
-              .then(fp => fp.get())
-              .then(result => {
-                // TODO this is only here to track links. Can I modify all links with some kind of jquery like modification instead?
-                fingerprintId = result.visitorId;
-                document.getElementById('fingerprint')
-                        .dispatchEvent(new CustomEvent('fingerprinted', 
-                                                        {'detail': result.visitorId})); 
-              });
-             "]
+            [:script {:defer true :src "/js/fingerprint.js"}]]
            [:body
             (ressit-head)
             [:main content]
-            [:footer "Copyright (c) 2026 Author. All Rights Reserved."]]]))
+            [:footer "Copyright (c) 2026 Author. All Rights Reserved."]
+            [:script "
+              document.addEventListener('DOMContentLoaded', function () {
+                var fpPromise = FingerprintJS.load();
+                var fingerprintId;
+
+                fpPromise
+                .then(fp => fp.get())
+                .then(result => {
+                  // TODO this is only here to track links. Can I modify all links with some kind of jquery like modification instead?
+                  fingerprintId = result.visitorId;
+                  document.getElementById('fingerprint')
+                          .dispatchEvent(new CustomEvent('fingerprinted',
+                                                          {'detail': result.visitorId}));
+                });
+              });
+             "]]]))
 
 (defn more-link [entry-id]
   [:a {:href (str "/go?to=" entry-id)
        :data-attr:href (str "'/go?to=" entry-id "&fp=' + $user.fingerprint")
+       :data-show "$user.id != null"
+       :style "display: none;"
        :target "_blank"} "more"])
 
 (defn entry-block

@@ -14,9 +14,13 @@
                  [hiccup "2.0.0"]
                  [prolefeed "0.1-SNAPSHOT"]
                  [org.postgresql/postgresql "42.7.14"]
-                 [com.github.igrishaev/pg2-core "0.1.52"]]
+                 [com.github.igrishaev/pg2-core "0.1.52"]
+                 [org.clojure/core.async "1.9.865"]]
   :plugins [[lein-ring "0.12.5"]]
-  :ring {:handler ressit.handler/app :nrepl {:start? true}}
+  :ring {:handler ressit.handler/app
+         :init ressit.crawler/start-scheduler!
+         :destroy ressit.crawler/stop-scheduler!
+         :nrepl {:start? true}}
   :profiles
   {:dev {:dependencies [[javax.servlet/servlet-api "2.5"]
                         [ring/ring-mock "0.3.2"]]}
